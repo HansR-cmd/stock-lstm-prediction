@@ -203,3 +203,4 @@ def train_bilstm(data):
     # RETURN EVERYTHING
     # -------------------------------
     return preds, y_test, scaler, future_prices
+

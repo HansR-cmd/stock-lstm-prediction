@@ -109,91 +109,75 @@
 # plt.show()
 
 import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.metrics import mean_squared_error
+
 from merge_data import get_merged_data
 from bilstm import train_bilstm
 
-# STEP 1: Get merged data
+
+# -------------------------------
+# STEP 1: Load Data
+# -------------------------------
 df = get_merged_data()
 
-# Price-only data
 price_data = df[['Open', 'High', 'Low', 'Close', 'Volume']]
-
-# Price + sentiment
 merged_data = df[['Open', 'High', 'Low', 'Close', 'Volume', 'Sentiment']]
 
-# STEP 2: Train both models
+
+# -------------------------------
+# STEP 2: Train Models
+# -------------------------------
 pred1, y_test1, scaler1, future1 = train_bilstm(price_data)
 pred2, y_test2, scaler2, future2 = train_bilstm(merged_data)
 
-# STEP 3: Inverse scaling (only Close column)
 
-def invert(pred, scaler, n_features):
+# -------------------------------
+# STEP 3: Inverse Scaling
+# -------------------------------
+def invert_close(pred, scaler, n_features, close_index=3):
     temp = np.zeros((len(pred), n_features))
-    temp[:, 3] = pred[:, 0]
-    return scaler.inverse_transform(temp)[:, 3]
+    temp[:, close_index] = pred[:, 0]
+    return scaler.inverse_transform(temp)[:, close_index]
 
-pred1_real = invert(pred1, scaler1, 5)
-pred2_real = invert(pred2, scaler2, 6)
 
-# Align y_test
-y_test_real = invert(y_test1.reshape(-1,1), scaler1, 5)
+pred1_real = invert_close(pred1, scaler1, 5)
+pred2_real = invert_close(pred2, scaler2, 6)
 
+y_test_real = invert_close(y_test1.reshape(-1,1), scaler1, 5)
+
+
+# -------------------------------
 # STEP 4: Ensemble
+# -------------------------------
 final_pred = 0.5 * pred1_real + 0.5 * pred2_real
-
-# STEP 5: Evaluation
-from sklearn.metrics import mean_squared_error
-import numpy as np
 
 rmse = np.sqrt(mean_squared_error(y_test_real, final_pred))
 print("Final RMSE:", rmse)
 
+
+# -------------------------------
+# STEP 5: Future Prediction
+# -------------------------------
 print("\nFuture Prediction (Price Model):", future1)
 print("Future Prediction (Merged Model):", future2)
 
 final_future = 0.5 * future1 + 0.5 * future2
 print("\nFinal Future Prediction (Ensemble):", final_future)
 
-import matplotlib.pyplot as plt
-import numpy as np
 
 # -------------------------------
-# STEP 1: Inverse scale predictions
-# -------------------------------
-def invert(pred, scaler, n_features):
-    temp = np.zeros((len(pred), n_features))
-    temp[:, 3] = pred[:, 0]
-    return scaler.inverse_transform(temp)[:, 3]
-
-pred1_real = invert(pred1, scaler1, 5)
-pred2_real = invert(pred2, scaler2, 6)
-
-y_test_real = invert(y_test1.reshape(-1,1), scaler1, 5)
-
-# Ensemble prediction
-final_pred = 0.5 * pred1_real + 0.5 * pred2_real
-
-# -------------------------------
-# STEP 2: Plot
+# STEP 6: Plot Results
 # -------------------------------
 plt.figure(figsize=(12,6))
 
-# Actual
 plt.plot(y_test_real, label="Actual Price")
-
-# Predictions
 plt.plot(final_pred, label="Predicted Price (Ensemble)")
 
-# -------------------------------
-# STEP 3: Future Forecast Plot
-# -------------------------------
+# Future forecast
 future_x = np.arange(len(y_test_real), len(y_test_real) + len(final_future))
+plt.plot(future_x, final_future, linestyle='dashed', label="Future Prediction")
 
-plt.plot(future_x, final_future, label="Future Prediction", linestyle='dashed')
-
-# -------------------------------
-# Labels
-# -------------------------------
 plt.title("Stock Price Prediction vs Actual + Future Forecast")
 plt.xlabel("Time")
 plt.ylabel("Price")

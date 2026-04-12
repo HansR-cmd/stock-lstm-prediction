@@ -29,26 +29,64 @@
 
 import pandas as pd
 import yfinance as yf
+import matplotlib.pyplot as plt
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
-def get_sentiment():
 
-    # Get recent stock dates
-    data = yf.download("AAPL", period="1y")
-    data.reset_index(inplace=True)
+def get_sentiment_data(ticker="AAPL", period="1y"):
+    
+    # Step 1: Download stock data
+    stock_data = yf.download(ticker, period=period)
+    stock_data.reset_index(inplace=True)
 
-    # Dummy headlines mapped to dates
+    # Step 2: Simulated headlines (placeholder)
+    sample_news = [
+        "Apple stock surges after strong quarterly earnings",
+        "Apple faces regulatory pressure in Europe",
+        "Investors optimistic about Apple's AI strategy",
+        "Apple reports decline in iPhone sales",
+        "Market reacts positively to Apple product launch",
+    ]
+
     news_data = pd.DataFrame({
-        'Date': data['Date'],
-        'Headline': ['Apple news'] * len(data)
+        'Date': stock_data['Date'],
+        'Headline': [sample_news[i % len(sample_news)] for i in range(len(stock_data))]
     })
 
+    # Step 3: Sentiment Analysis
     analyzer = SentimentIntensityAnalyzer()
 
     news_data['Sentiment'] = news_data['Headline'].apply(
         lambda x: analyzer.polarity_scores(x)['compound']
     )
 
-    sentiment_df = news_data[['Date', 'Sentiment']]
+    # Step 4: Aggregate per day
+    sentiment_df = news_data.groupby('Date')['Sentiment'].mean().reset_index()
 
     return sentiment_df
+
+
+# -------------------------------
+# RUN FILE DIRECTLY
+# -------------------------------
+if __name__ == "__main__":
+    
+    sentiment_df = get_sentiment_data()
+
+    print("\nSentiment Data Preview:\n")
+    print(sentiment_df.head())
+
+    print("\nBasic Stats:\n")
+    print(sentiment_df['Sentiment'].describe())
+
+    # -------------------------------
+    # EXTRA: Visualization (IMPORTANT)
+    # -------------------------------
+    plt.figure(figsize=(10,5))
+    plt.plot(sentiment_df['Date'], sentiment_df['Sentiment'])
+    plt.title("Sentiment Trend Over Time")
+    plt.xlabel("Date")
+    plt.ylabel("Sentiment Score")
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    plt.show()
