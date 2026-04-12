@@ -1,41 +1,109 @@
-# 📈 Stock Market Analysis using LSTM
+# 📈 Hybrid Stock Market Prediction using BiLSTM & Sentiment Analysis
 
-This project implements a Long Short-Term Memory (LSTM) neural network to analyze and predict stock closing prices using historical time-series data.
+This project implements a **hybrid stock price prediction system** that combines:
 
-## 🔍 Project Overview
-- Dataset: Historical stock data (Yahoo Finance)
-- Model: LSTM (Recurrent Neural Network)
-- Input: Last 60 days closing prices
-- Output: Next day closing price
-- Frameworks: TensorFlow, Keras
+* 📊 **BiLSTM (Bidirectional LSTM)** for time-series forecasting
+* 📰 **Sentiment Analysis** on financial/news data
+* 🔗 **Data Fusion (Ensemble Approach)** for improved prediction accuracy
 
-## ⚙️ Tech Stack
-- Python 3.11
-- NumPy
-- Pandas
-- Matplotlib
-- scikit-learn
-- TensorFlow / Keras
-- yfinance
+---
 
-## 🧠 Workflow
-1. Data collection using Yahoo Finance
-2. Data preprocessing and scaling
-3. Sequence generation for LSTM
-4. Model training
-5. Testing on unseen data
-6. Visualization of actual vs predicted prices
+## 🚀 Project Overview
 
-## 📊 Result
-The model successfully captures the overall trend of stock prices on unseen test data, although short-term volatility is smoothed.
+Traditional models rely only on historical price data.
+This project enhances prediction by integrating **market sentiment**, creating a more realistic and intelligent forecasting system.
 
-## 🚀 Future Improvements
-- Add Open, High, Low, Volume features
-- Predict multi-day prices
-- Add validation metrics
-- Improve trading profitability logic
+---
 
-## 📁 How to Run
-```bash
-pip install -r requirements.txt
-python main.py
+## 🧠 Key Features
+
+* 🔁 **BiLSTM Neural Network**
+
+  * Captures both past and future dependencies in time-series data
+* 📰 **Sentiment Analysis Module**
+
+  * Extracts polarity from financial/news text data
+* 🔗 **Hybrid Prediction Model**
+
+  * Combines price-based and sentiment-based signals
+* 📉 **Future Forecasting**
+
+  * Predicts upcoming stock trends
+* 📊 **Visualization**
+
+  * Actual vs Predicted vs Future Forecast plots
+
+---
+
+## 🏗️ Project Structure
+
+```
+stock-lstm-prediction/
+│
+├── bilstm.py              # BiLSTM model implementation
+├── sentiment.py           # Sentiment analysis logic
+├── merge_data.py          # Data merging (price + sentiment)
+├── main.py                # Main execution pipeline
+├── requirements.txt       # Dependencies
+├── README.md              # Project documentation
+```
+
+---
+
+## ⚙️ Technologies Used
+
+* Python
+* NumPy, Pandas
+* Matplotlib
+* Scikit-learn
+* TensorFlow / Keras
+* yFinance (for stock data)
+
+---
+
+## 🔄 Workflow
+
+1. Collect historical stock price data
+2. Perform data preprocessing and scaling
+3. Analyze sentiment from news/text data
+4. Merge sentiment with stock dataset
+5. Train BiLSTM model
+6. Generate predictions
+7. Visualize results
+
+---
+
+## 📊 Output
+
+* 📉 Predicted vs Actual stock prices
+* 🔮 Future forecasted values
+* 📈 Enhanced predictions using hybrid model
+
+---
+
+## ⚠️ Limitations
+
+* Stock market is highly volatile
+* Sentiment data quality affects results
+* Model performance depends on data range
+
+---
+
+## 📌 Future Improvements
+
+* Use real-time news APIs
+* Apply transformer-based NLP models
+* Add multi-stock prediction
+* Deploy as web application
+
+---
+
+## 👨‍💻 Author
+
+**Hansraj Jaiswal**
+
+---
+
+## ⭐ Note
+
+This project demonstrates a **real-world hybrid ML approach**, combining deep learning and NLP for financial prediction.
