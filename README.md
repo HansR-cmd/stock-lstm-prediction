@@ -1,109 +1,129 @@
-# 📈 Hybrid Stock Market Prediction using BiLSTM & Sentiment Analysis
+📈 Hybrid Stock Price Prediction using BiLSTM + Sentiment + Semantic Loss
 
-This project implements a **hybrid stock price prediction system** that combines:
+A deep learning-based stock prediction system that combines:
 
-* 📊 **BiLSTM (Bidirectional LSTM)** for time-series forecasting
-* 📰 **Sentiment Analysis** on financial/news data
-* 🔗 **Data Fusion (Ensemble Approach)** for improved prediction accuracy
+📊 Time-series modeling (BiLSTM)
+📰 Market sentiment (news-based features)
+🧠 Domain-aware semantic loss constraints
+🔗 Ensemble learning for improved robustness
+🚀 Overview
 
----
+Most stock prediction models rely purely on historical price data.
+This project extends that by incorporating:
 
-## 🚀 Project Overview
+Technical indicators (RSI, MA, ATR)
+Sentiment signals from news
+Custom loss functions enforcing financial logic
 
-Traditional models rely only on historical price data.
-This project enhances prediction by integrating **market sentiment**, creating a more realistic and intelligent forecasting system.
+The result is a hybrid intelligent forecasting pipeline that is more aligned with real market behavior.
 
----
+🧠 Core Innovations
+1. 🔁 Bidirectional LSTM (BiLSTM)
+Learns temporal dependencies in both directions
+Captures short-term and long-term patterns
+2. 📰 Sentiment Integration
+News/text is converted into sentiment scores
+Merged with price + technical indicators
+Acts as an external signal influencing predictions
+3. 🧠 Semantic Loss (Key Feature)
 
-## 🧠 Key Features
+Unlike standard models, this system enforces market logic constraints:
 
-* 🔁 **BiLSTM Neural Network**
+Overbought (RSI > 70) → discourages upward predictions
+Oversold (RSI < 30) → discourages downward predictions
+Moving average trend consistency
+Volatility constraint using ATR
 
-  * Captures both past and future dependencies in time-series data
-* 📰 **Sentiment Analysis Module**
+This prevents unrealistic predictions.
 
-  * Extracts polarity from financial/news text data
-* 🔗 **Hybrid Prediction Model**
+4. 🔗 Dual Model + Ensemble
 
-  * Combines price-based and sentiment-based signals
-* 📉 **Future Forecasting**
+Two models are trained:
 
-  * Predicts upcoming stock trends
-* 📊 **Visualization**
+Model 1 → Price-only features
+Model 2 → Price + Sentiment + Indicators
 
-  * Actual vs Predicted vs Future Forecast plots
+Final prediction:
 
----
-
-## 🏗️ Project Structure
-
-```
-stock-lstm-prediction/
+Final = 0.5 * Model1 + 0.5 * Model2
+5. 🔮 Multi-step Forecasting
+Predicts next 5 future timesteps
+Uses recursive sequence updating
+🏗️ Project Structure
+stock_lstm_project/
 │
-├── bilstm.py              # BiLSTM model implementation
-├── sentiment.py           # Sentiment analysis logic
-├── merge_data.py          # Data merging (price + sentiment)
-├── main.py                # Main execution pipeline
-├── requirements.txt       # Dependencies
-├── README.md              # Project documentation
-```
+├── bilstm.py          # BiLSTM + Semantic Loss model
+├── sentiment.py       # Sentiment extraction logic
+├── merge_data.py      # Merge price + sentiment + indicators
+├── main.py            # Training + evaluation + plotting
+├── requirements.txt
+└── README.md
+⚙️ Tech Stack
+Python
+NumPy, Pandas
+TensorFlow / Keras
+Scikit-learn
+Matplotlib
+yFinance
+🔄 Pipeline
+Fetch stock data (yFinance)
+Compute technical indicators:
+RSI
+Moving Averages (MA50, MA200)
+ATR
+Extract sentiment scores
+Merge all features
+Normalize data
+Create time sequences (window = 60)
+Train BiLSTM with semantic loss
+Generate predictions
+Ensemble results
+Forecast future prices
+📊 Output
+Actual vs Predicted price plot
+Ensemble predictions
+5-step future forecast
+RMSE evaluation
+📉 Example Behavior
+Model predictions are smoother and more stable
+Avoids unrealistic spikes
+Responds slightly to trend + sentiment shifts
+⚠️ Limitations
+Predictions lag during sharp market moves
+Sentiment quality depends on data source
+No real-time streaming (batch-based)
+Simplified sentiment (can be improved)
+🔧 Future Improvements
+🔥 Real-time news scraping (NewsAPI, Twitter/X)
+🧠 Transformer-based sentiment (BERT/FinBERT)
+📊 Attention-based LSTM
+📈 Multi-stock generalization
+🌐 Web dashboard (Streamlit / Flask)
+▶️ How to Run
+pip install -r requirements.txt
+python main.py
+📌 Notes
 
----
+This is not a trading system.
+It is an experimental ML framework demonstrating:
 
-## ⚙️ Technologies Used
+Hybrid modeling
+Feature fusion
+Domain-aware loss design
+👨‍💻 Author
 
-* Python
-* NumPy, Pandas
-* Matplotlib
-* Scikit-learn
-* TensorFlow / Keras
-* yFinance (for stock data)
+Hansraj Jaiswal
 
----
+⭐ What Makes This Project Different
 
-## 🔄 Workflow
+Most student projects:
 
-1. Collect historical stock price data
-2. Perform data preprocessing and scaling
-3. Analyze sentiment from news/text data
-4. Merge sentiment with stock dataset
-5. Train BiLSTM model
-6. Generate predictions
-7. Visualize results
+Use plain LSTM
+Ignore market constraints
+No real feature engineering
 
----
+This project:
 
-## 📊 Output
-
-* 📉 Predicted vs Actual stock prices
-* 🔮 Future forecasted values
-* 📈 Enhanced predictions using hybrid model
-
----
-
-## ⚠️ Limitations
-
-* Stock market is highly volatile
-* Sentiment data quality affects results
-* Model performance depends on data range
-
----
-
-## 📌 Future Improvements
-
-* Use real-time news APIs
-* Apply transformer-based NLP models
-* Add multi-stock prediction
-* Deploy as web application
-
----
-
-## 👨‍💻 Author
-
-**Hansraj Jaiswal**
-
----
-
-## ⭐ Note
-
-This project demonstrates a **real-world hybrid ML approach**, combining deep learning and NLP for financial prediction.
+Uses BiLSTM + Semantic Loss
+Combines price + sentiment + indicators
+Implements ensemble forecasting

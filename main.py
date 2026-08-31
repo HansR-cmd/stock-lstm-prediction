@@ -121,66 +121,55 @@ from bilstm import train_bilstm
 # -------------------------------
 df = get_merged_data()
 
-price_data = df[['Open', 'High', 'Low', 'Close', 'Volume']]
-merged_data = df[['Open', 'High', 'Low', 'Close', 'Volume', 'Sentiment']]
+# ✅ MUST match bilstm.py EXACTLY
+features = ['Close', 'Volume', 'Sentiment', 'RSI', 'MA50', 'MA200', 'ATR']
+data = df[features].values
 
 
 # -------------------------------
-# STEP 2: Train Models
+# STEP 2: Train Model
 # -------------------------------
-pred1, y_test1, scaler1, future1 = train_bilstm(price_data)
-pred2, y_test2, scaler2, future2 = train_bilstm(merged_data)
+preds, y_test, scaler, future = train_bilstm(data)
 
 
 # -------------------------------
 # STEP 3: Inverse Scaling
 # -------------------------------
-def invert_close(pred, scaler, n_features, close_index=3):
+def invert_close(pred, scaler, n_features):
     temp = np.zeros((len(pred), n_features))
-    temp[:, close_index] = pred[:, 0]
-    return scaler.inverse_transform(temp)[:, close_index]
+    temp[:, 0] = pred[:, 0]  # Close index = 0
+    return scaler.inverse_transform(temp)[:, 0]
 
 
-pred1_real = invert_close(pred1, scaler1, 5)
-pred2_real = invert_close(pred2, scaler2, 6)
-
-y_test_real = invert_close(y_test1.reshape(-1,1), scaler1, 5)
+pred_real = invert_close(preds, scaler, len(features))
+y_real    = invert_close(y_test.reshape(-1,1), scaler, len(features))
 
 
 # -------------------------------
-# STEP 4: Ensemble
+# STEP 4: Evaluation
 # -------------------------------
-final_pred = 0.5 * pred1_real + 0.5 * pred2_real
-
-rmse = np.sqrt(mean_squared_error(y_test_real, final_pred))
-print("Final RMSE:", rmse)
+rmse = np.sqrt(mean_squared_error(y_real, pred_real))
+print("RMSE:", rmse)
 
 
 # -------------------------------
 # STEP 5: Future Prediction
 # -------------------------------
-print("\nFuture Prediction (Price Model):", future1)
-print("Future Prediction (Merged Model):", future2)
-
-final_future = 0.5 * future1 + 0.5 * future2
-print("\nFinal Future Prediction (Ensemble):", final_future)
+print("\nFuture Prediction:", future)
 
 
 # -------------------------------
-# STEP 6: Plot Results
+# STEP 6: Plot
 # -------------------------------
 plt.figure(figsize=(12,6))
 
-plt.plot(y_test_real, label="Actual Price")
-plt.plot(final_pred, label="Predicted Price (Ensemble)")
+plt.plot(y_real, label="Actual Price")
+plt.plot(pred_real, label="Predicted Price")
 
-# Future forecast
-future_x = np.arange(len(y_test_real), len(y_test_real) + len(final_future))
-plt.plot(future_x, final_future, linestyle='dashed', label="Future Prediction")
+# future
+future_x = np.arange(len(y_real), len(y_real) + len(future))
+plt.plot(future_x, future, linestyle='dashed', label="Future")
 
-plt.title("Stock Price Prediction vs Actual + Future Forecast")
-plt.xlabel("Time")
-plt.ylabel("Price")
+plt.title("Stock Prediction with Semantic Loss")
 plt.legend()
-
 plt.show()

@@ -1,180 +1,155 @@
-# import numpy as np
-# import pandas as pd
-# import matplotlib.pyplot as plt
-
-# from sklearn.preprocessing import MinMaxScaler
-
-# from tensorflow.keras.models import Sequential
-# from tensorflow.keras.layers import LSTM, Dense, Bidirectional
-
-# import yfinance as yf
-
-
-# # STEP 1: Fetch recent data
-
-# data = yf.download("AAPL", period="1y")
-
-# data = data[['Close']]
-
-# dates = data.index
-
-
-# # STEP 2: Plot data
-
-# plt.figure(figsize=(10, 5))
-# plt.plot(data['Close'])
-# plt.title("Apple Stock Close Price (Recent 1 Year)")
-# plt.xlabel("Date")
-# plt.ylabel("Close Price")
-# plt.show()
-
-
-# # STEP 3: Scaling
-
-# scaler = MinMaxScaler(feature_range=(0, 1))
-# scaled_data = scaler.fit_transform(data[['Close']])
-
-
-# # STEP 4: Create sequences
-
-# X = []
-# y = []
-
-# for i in range(60, len(scaled_data)):
-#     X.append(scaled_data[i-60:i, 0])
-#     y.append(scaled_data[i, 0])
-
-# X = np.array(X)
-# y = np.array(y)
-
-# # Reshape
-# X = np.reshape(X, (X.shape[0], X.shape[1], 1))
-
-
-# # STEP 5: Train-test split
-
-# train_size = int(len(X) * 0.8)
-
-# X_train = X[:train_size]
-# y_train = y[:train_size]
-
-# X_test = X[train_size:]
-# y_test = y[train_size:]
-
-# test_dates = dates[60 + train_size:] 
-
-
-# # STEP 6: Build BiLSTM model
-
-# model = Sequential()
-
-# model.add(Bidirectional(LSTM(50, return_sequences=True), input_shape=(X.shape[1], 1)))
-# model.add(Bidirectional(LSTM(50)))
-# model.add(Dense(1))
-
-# model.compile(optimizer='adam', loss='mean_squared_error')
-
-# print(model.summary())
-
-
-# # STEP 7: Train
-
-# model.fit(X_train, y_train, epochs=30, batch_size=32, validation_split=0.1)
-
-
-# # STEP 8: Prediction
-
-# predicted_prices = model.predict(X_test)
-
-# predicted_prices_real = scaler.inverse_transform(predicted_prices)
-# y_test_real = scaler.inverse_transform(y_test.reshape(-1, 1))
-
-# from sklearn.metrics import mean_absolute_error, mean_squared_error
-# import numpy as np
-
-# mae = mean_absolute_error(y_test_real, predicted_prices_real)
-# mse = mean_squared_error(y_test_real, predicted_prices_real)
-# rmse = np.sqrt(mse)
-
-# print("\nModel Evaluation:")
-# print("MAE :", mae)
-# print("MSE :", mse)
-# print("RMSE:", rmse)
-
-
-# # STEP 9: Plot
-
-# plt.figure(figsize=(12, 6))
-
-# plt.plot(test_dates, y_test_real, label='Actual')
-# plt.plot(test_dates, predicted_prices_real, label='Predicted')
-
-# plt.title('BiLSTM Prediction vs Actual')
-# plt.xlabel('Date')
-# plt.ylabel('Price')
-# plt.legend()
-# plt.xticks(rotation=45)
-# plt.show()
-
-# def train_bilstm(data):
-#     return model, predictions
-
 import numpy as np
+import tensorflow as tf
 from sklearn.preprocessing import MinMaxScaler
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import LSTM, Dense, Bidirectional
 
+
 def train_bilstm(data):
+
+    # -------------------------------
+    # HANDLE INPUT TYPE
+    # -------------------------------
+    if hasattr(data, "dropna"):  # pandas DataFrame
+        data = data.dropna().values
+    else:  # numpy
+        data = np.array(data)
+
+    # remove NaNs if any
+    data = data[~np.isnan(data).any(axis=1)]
+
+    # -------------------------------
+    # SAFETY CHECK
+    # -------------------------------
+    if len(data) < 100:
+        raise ValueError("Not enough data after cleaning. Need at least 100 rows.")
 
     # -------------------------------
     # SCALE
     # -------------------------------
     scaler = MinMaxScaler()
-    scaled_data = scaler.fit_transform(data)
+    scaled_data = scaler.fit_transform(data).astype(np.float32)
+
+    raw_data = data.astype(np.float32)
 
     # -------------------------------
     # CREATE SEQUENCES
     # -------------------------------
-    X, y = [], []
+    X, y, X_raw = [], [], []
+
     for i in range(60, len(scaled_data)):
         X.append(scaled_data[i-60:i])
-        y.append(scaled_data[i, 3])  # Close index
+        y.append(scaled_data[i, 0])  # Close index
+        X_raw.append(raw_data[i-60:i])
 
-    X = np.array(X)
-    y = np.array(y)
+    X = np.array(X, dtype=np.float32)
+    y = np.array(y, dtype=np.float32)
+    X_raw = np.array(X_raw, dtype=np.float32)
 
     # -------------------------------
     # SPLIT
     # -------------------------------
     train_size = int(len(X) * 0.8)
+
     X_train = X[:train_size]
     y_train = y[:train_size]
     X_test  = X[train_size:]
     y_test  = y[train_size:]
 
+    X_raw_train = X_raw[:train_size]
+
     # -------------------------------
     # MODEL
     # -------------------------------
-    model = Sequential()
-    model.add(Bidirectional(LSTM(50, return_sequences=True),
-                            input_shape=(X.shape[1], X.shape[2])))
-    model.add(Bidirectional(LSTM(50)))
-    model.add(Dense(1))
+    model = Sequential([
+        Bidirectional(LSTM(50, return_sequences=True),
+                      input_shape=(X.shape[1], X.shape[2])),
+        Bidirectional(LSTM(50)),
+        Dense(1)
+    ])
 
-    model.compile(optimizer='adam', loss='mse')
-
-    model.fit(X_train, y_train, epochs=5, batch_size=32, verbose=1)
+    optimizer = tf.keras.optimizers.Adam()
 
     # -------------------------------
-    # TEST PREDICTION (for RMSE)
+    # SEMANTIC LOSS
+    # -------------------------------
+    def semantic_loss(x_raw, y_pred):
+
+        last = x_raw[:, -1, :]
+
+        close = last[:, 0]
+
+        # SAFETY: if features missing, skip semantic
+        if last.shape[1] < 7:
+            return tf.constant(0.0, dtype=tf.float32)
+
+        rsi   = last[:, 3]
+        ma50  = last[:, 4]
+        ma200 = last[:, 5]
+        atr   = last[:, 6]
+
+        pred_return = (y_pred[:, 0] - close) / (close + 1e-6)
+
+        loss = 0.0
+
+        loss += tf.reduce_mean(
+            tf.where(rsi > 70, tf.nn.relu(pred_return), 0.0)
+        )
+
+        loss += tf.reduce_mean(
+            tf.where(rsi < 30, tf.nn.relu(-pred_return), 0.0)
+        )
+
+        bullish = tf.cast(ma50 > ma200, tf.float32)
+        loss += tf.reduce_mean(bullish * tf.nn.relu(-pred_return))
+
+        loss += tf.reduce_mean(
+            tf.nn.relu(tf.abs(pred_return) - 0.02 * atr)
+        )
+
+        return loss
+
+    # -------------------------------
+    # TRAINING
+    # -------------------------------
+    dataset = tf.data.Dataset.from_tensor_slices(
+        (X_train, y_train, X_raw_train)
+    ).batch(32)
+
+    for epoch in range(5):
+        epoch_loss = 0
+
+        for batch_x, batch_y, batch_raw in dataset:
+            batch_x = tf.cast(batch_x, tf.float32)
+            batch_y = tf.cast(batch_y, tf.float32)
+            batch_raw = tf.cast(batch_raw, tf.float32)
+
+            with tf.GradientTape() as tape:
+                preds = model(batch_x, training=True)
+
+                mse = tf.reduce_mean(tf.square(batch_y - preds))
+                sem = semantic_loss(batch_raw, preds)
+
+                loss = mse + 0.01 * sem
+
+            grads = tape.gradient(loss, model.trainable_variables)
+            optimizer.apply_gradients(zip(grads, model.trainable_variables))
+
+            epoch_loss += loss.numpy()
+
+        print(f"Epoch {epoch+1}, Loss: {epoch_loss:.4f}")
+
+    # -------------------------------
+    # TEST PREDICTION
     # -------------------------------
     preds = model.predict(X_test)
 
-    # =====================================================
-    # 🔥 ADD THIS BLOCK → FUTURE FORECASTING (5 days)
-    # =====================================================
-
+    # -------------------------------
+    # FUTURE FORECAST
+    # -------------------------------
     last_60_days = scaled_data[-60:]
+    last_60_raw  = raw_data[-60:]
+
     future_predictions = []
 
     for _ in range(5):
@@ -183,24 +158,23 @@ def train_bilstm(data):
 
         future_predictions.append(pred[0][0])
 
-        # update only Close column (index 3)
-        next_row = last_60_days[-1].copy()
-        next_row[3] = pred[0][0]
+        next_scaled = last_60_days[-1].copy()
+        next_scaled[0] = pred[0][0]
 
-        last_60_days = np.vstack((last_60_days[1:], next_row))
+        next_raw = last_60_raw[-1].copy()
+        next_raw[0] = pred[0][0]
+
+        last_60_days = np.vstack((last_60_days[1:], next_scaled))
+        last_60_raw  = np.vstack((last_60_raw[1:], next_raw))
 
     # -------------------------------
-    # INVERSE SCALE FUTURE
+    # INVERSE SCALE
     # -------------------------------
     future_predictions = np.array(future_predictions).reshape(-1, 1)
 
     temp = np.zeros((len(future_predictions), scaled_data.shape[1]))
-    temp[:, 3] = future_predictions[:, 0]
+    temp[:, 0] = future_predictions[:, 0]
 
-    future_prices = scaler.inverse_transform(temp)[:, 3]
+    future_prices = scaler.inverse_transform(temp)[:, 0]
 
-    # -------------------------------
-    # RETURN EVERYTHING
-    # -------------------------------
     return preds, y_test, scaler, future_prices
-
